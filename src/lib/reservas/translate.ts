@@ -95,7 +95,7 @@ async function translateListing(listing: Listing, target: Target): Promise<Listi
   const distinct = [...new Set(captions.filter(Boolean))];
   const [sections, rules, translatedDistinct] = await Promise.all([
     // Guesty keeps a single language: unless the listing already carries an English description, both targets need the sections translated.
-    target === "es" || !listing.descriptionEn ? Promise.all(listing.sections.map((s) => callModel("description", "es", s.text))) : Promise.resolve(null),
+    target === "es" || !listing.descriptionEn ? Promise.all(listing.sections.map((s) => callModel("description", target, s.text))) : Promise.resolve(null),
     listing.houseRules.trim() ? callModel("rules", target, listing.houseRules) : Promise.resolve(null),
     distinct.length ? translateCaptionBatch(target, distinct) : Promise.resolve(null),
   ]);
