@@ -2,7 +2,7 @@ import "server-only";
 import type { CalendarDay, Listing, Quote, StayRequest } from "./types";
 import type { T } from "./i18n";
 import { isIsoDate, nightsBetween, stayNights, todayInBrazil } from "./dates";
-import { getCalendar, getHostawayQuote, getListingSummary, type AvailabilityIndex } from "./hostaway";
+import { GuestyError, getCalendar, getQuote, getListingSummary, type AvailabilityIndex } from "./guesty";
 
 export class StayError extends Error {}
 
@@ -36,20 +36,25 @@ function stayProblem(t: T, listing: Listing, stay: StayRequest, day: (date: stri
 
 /**
  * The authoritative check before showing a price or taking money: live calendar
- * plus Hostaway's own price calculation. Never trust a total sent by the browser.
+ * plus Guesty's own price calculation. Never trust a total sent by the browser.
  */
 export async function quoteStay(stay: StayRequest, t: T): Promise<{ listing: Listing; quote: Quote }> {
   const listing = await getListingSummary(stay.listingId);
   if (!listing) throw new StayError(t.errListingNotFound);
-  // The live calendar and Hostaway's price don't depend on each other, so they run together
+  // The live calendar and Guesty's price don't depend on each other, so they run together
   // (one round trip instead of two). If the dates turn out to be unavailable the price is discarded.
-  const quoting = getHostawayQuote(stay, listing.currency, t);
+  const quoting = getQuote(stay, listing.currency, t);
   quoting.catch(() => {}); // surfaced below, only when the calendar check passes
   const days = await getCalendar(listing.id, stay.checkin, stay.checkout);
   const byDate = new Map(days.map((d) => [d.date, d]));
   const problem = stayProblem(t, listing, stay, (d) => byDate.get(d));
   if (problem) throw new StayError(problem);
-  return { listing, quote: await quoting };
+  // Guesty refuses to quote dates that were taken (or break a stay rule) in the instant between the calendar read and the quote.
+  const quote = await quoting.catch((err) => {
+    if (err instanceof GuestyError && err.status === 400) throw new StayError(t.errUnavailable);
+    throw err;
+  });
+  return { listing, quote };
 }
 
 /** Search-time check against the cached index. Null when the dates fall outside it. */

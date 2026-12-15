@@ -6,7 +6,7 @@ import Gallery from "@/components/reservas/Gallery";
 import ReviewCard from "@/components/reservas/ReviewCard";
 import NearbySection from "@/components/reservas/NearbySection";
 import BookingPanel from "@/components/reservas/BookingPanel";
-import { getListing, getReviewsWithin } from "@/lib/reservas/hostaway";
+import { getListing, getReviewsWithin } from "@/lib/reservas/guesty";
 import type { Listing } from "@/lib/reservas/types";
 import { isIsoDate } from "@/lib/reservas/dates";
 import { amenityLabel } from "@/lib/reservas/amenities";
@@ -29,7 +29,7 @@ async function load(params: Params) {
   return loadById((await params).id);
 }
 
-/** English visitors get Hostaway's English copy; Portuguese and Spanish get the Portuguese listing text. */
+/** English visitors get the English copy when there is one; Portuguese and Spanish get the Portuguese listing text. */
 const textFor = (listing: Listing, lang: string) => (lang === "en" ? { name: listing.nameEn || listing.name, description: listing.descriptionEn || listing.description } : { name: listing.name, description: listing.description });
 
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
@@ -68,8 +68,8 @@ export default async function ListingPage({ params, searchParams }: { params: Pa
   const images = captions ? listing.images.map((img, i) => ({ ...img, caption: captions[i] ?? img.caption })) : listing.images;
   const houseRules = rulesTranslated ?? listing.houseRules;
   const rulesInOriginal = target !== null && Boolean(listing.houseRules) && rulesTranslated === null;
-  // English: Hostaway's own full description. Portuguese/Spanish: the same description rebuilt
-  // from the section fields, each with a heading (Spanish translated by us when available).
+  // English with a source description: shown as is. Otherwise the description is rebuilt from the section
+  // fields, each with a heading (translated by us when the visitor is not reading Portuguese).
   const split = (s: string) => s.split(/\n{2,}/).map((p) => p.trim()).filter(Boolean);
   const blocks: { title?: string; paragraphs: string[] }[] =
     t.lang === "en" && listing.descriptionEn
@@ -79,7 +79,7 @@ export default async function ListingPage({ params, searchParams }: { params: Pa
   const moreBlocks = blocks.slice(2);
   // A single English block has no sections to fold, so fold by paragraphs instead.
   const foldByParagraph = blocks.length === 1;
-  const translated = t.lang === "pt" || (t.lang === "en" && Boolean(listing.descriptionEn)) || (t.lang === "es" && esSections !== null);
+  const translated = t.lang === "pt" || (t.lang === "en" && Boolean(listing.descriptionEn)) || (!(t.lang === "en" && listing.descriptionEn) && esSections !== null);
 
   return (
     <article className="rs-wrap rs-detail">

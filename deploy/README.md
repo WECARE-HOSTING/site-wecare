@@ -49,7 +49,7 @@ pulado e o seguinte, 5 min depois, publica).
 | Dados da IA (traduções, pontos de interesse) | Vercel Blob (`reservas/…`), token em `BLOB_READ_WRITE_TOKEN` |
 
 ## Monitor e alertas
-Verifica, a cada minuto, o site, `/reservas` e uma página de imóvel; a cada 5 min a cotação (Hostaway) e se o agendador
+Verifica, a cada minuto, o site, `/reservas` e uma página de imóvel; a cada 5 min a cotação (Guesty) e se o agendador
 está rodando (a manutenção libera as reservas não pagas); a cada 15 min os serviços, disco, memória e se o último
 deploy falhou; todo dia às 08:00 a validade do certificado. Avisa por **Telegram** (via OpenClaw) depois de 3 falhas
 seguidas do mesmo item, lembra a cada 1 h enquanto estiver quebrado e avisa quando voltar.

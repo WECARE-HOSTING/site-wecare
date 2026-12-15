@@ -1,6 +1,6 @@
 import { SHOW_RATINGS } from "./features";
 
-// Hostaway's averageReviewRating is on a 0–10 scale; guests see 0–5 stars.
+// Listing ratings are kept on a 0–10 scale; guests see 0–5 stars.
 // We only show a score once it is strong enough to help the sale (the star
 // and the number go together): below this the card shows neither.
 export const MIN_PUBLIC_STARS = 4.8;
