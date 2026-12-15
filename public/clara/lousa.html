@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Lousa · Clara · WeCare</title>
+<meta name="viewport" content="width=1280">
+<meta name="robots" content="noindex,nofollow">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Spectral:ital,wght@0,500;1,400;1,500&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* Marca WeCare (Brandbook 2026): marinho #0C2330, ouro patinado #B79152, marfim #F2EAD9, pedra #C9BBA4. */
+:root{--navy:#0C2330;--gold:#B79152;--ivory:#F2EAD9;--stone:#C9BBA4;--chalk:#F2EAD9cc}
+*{box-sizing:border-box;margin:0}
+html,body{width:1280px;height:720px;overflow:hidden}
+body{background:var(--navy);color:var(--ivory);font:400 18px Inter,Arial,sans-serif;position:relative}
+body::before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.07;
+ background:radial-gradient(circle at 20% 30%,#fff 0 1px,transparent 1.5px) 0 0/23px 23px,radial-gradient(circle at 70% 60%,#fff 0 1px,transparent 1.5px) 0 0/31px 31px}
+header{height:56px;display:flex;align-items:center;justify-content:space-between;padding:0 40px;border-bottom:1px solid #ffffff1a}
+.brand{font:600 24px Inter;letter-spacing:-.01em}.brand i{color:var(--gold);font-style:normal}
+.tag{font-size:12px;letter-spacing:.24em;text-transform:uppercase;color:var(--stone)}
+#wrap{display:flex;height:620px}
+aside{width:330px;padding:26px 28px 0 40px;border-right:1px solid #ffffff1a}
+aside h3,#prox h3{font:600 12px Inter;letter-spacing:.24em;text-transform:uppercase;color:var(--gold);margin-bottom:14px}
+#notas div{display:flex;flex-direction:column;margin-bottom:12px;animation:in .5s ease}
+#notas b{font:600 12px Inter;letter-spacing:.14em;text-transform:uppercase;color:var(--stone)}
+#notas span{font:italic 500 23px/1.2 Spectral,Georgia,serif;color:var(--ivory)}
+#notas div.upd span{animation:flash 1.2s ease}
+main{flex:1;padding:30px 44px 0 44px;position:relative}
+#titulo{font:500 44px/1.1 Spectral,Georgia,serif;min-height:50px}
+#fio{height:2px;width:0;background:var(--gold);margin:14px 0 26px;transition:width .9s ease}
+#fio.on{width:150px}
+#passos{display:flex;flex-wrap:nowrap;align-items:stretch;gap:14px 0}
+.p{flex:1;min-width:0;max-width:240px;border:1.5px solid var(--chalk);border-radius:10px;padding:16px 16px 18px;position:relative;animation:in .6s ease}
+.p em{font:italic 500 26px Spectral,Georgia,serif;color:var(--gold)}
+.p strong{display:block;font:500 24px/1.15 Spectral,Georgia,serif;margin:4px 0 6px}
+.p small{font-size:16px;line-height:1.35;color:var(--stone)}
+.seta{width:42px;display:flex;align-items:center;justify-content:center}
+.seta svg path{stroke:var(--gold);stroke-width:2.5;fill:none;stroke-dasharray:60;stroke-dashoffset:60;animation:draw .7s ease forwards}
+#destaque{margin-top:26px;font:italic 400 26px/1.3 Spectral,Georgia,serif;color:var(--ivory);border-left:2px solid var(--gold);padding-left:16px;max-width:820px}
+#destaque:empty{display:none}
+#hist{position:absolute;left:44px;bottom:14px;font-size:13px;color:var(--stone);letter-spacing:.06em}
+#hist b{color:var(--gold);font-weight:600}
+#cmd{position:absolute;right:40px;bottom:10px;width:180px;background:transparent;border:0;border-bottom:1px solid #ffffff22;color:#ffffff40;font:12px Inter;padding:4px 0;outline:0}
+#cmd::placeholder{color:#ffffff30}
+/* Resumo final */
+#resumo{position:absolute;inset:0;background:var(--ivory);color:var(--navy);display:none;padding:40px 64px;animation:in .6s ease}
+#resumo.on{display:block}
+#resumo header{all:unset;display:flex;justify-content:space-between;align-items:baseline}
+#resumo .brand{color:var(--navy)}
+#resumo h1{font:500 46px Spectral,Georgia,serif;margin-top:26px}
+#resumo .fio{height:2px;width:150px;background:var(--gold);margin:16px 0 26px}
+#rcols{display:flex;gap:56px}
+#rcols section{flex:1}
+#rcols h3{font:600 12px Inter;letter-spacing:.24em;text-transform:uppercase;color:var(--gold);margin-bottom:12px}
+#rcols ul{padding:0}#rcols li{list-style:none;padding:9px 0;border-bottom:1px solid #C9BBA466;font-size:18px;display:grid;grid-template-columns:120px 1fr;align-items:baseline;gap:10px}#rcols li:not(:has(b)){display:block}
+#rcols li b{font:600 12px Inter;letter-spacing:.12em;text-transform:uppercase;color:#5b6670}
+#rcols li span{font:italic 500 21px Spectral,Georgia,serif}
+#resumo footer{position:absolute;left:64px;right:64px;bottom:34px;display:flex;justify-content:space-between;font:italic 500 20px Spectral,Georgia,serif}
+#resumo footer small{font:12px Inter;letter-spacing:.18em;text-transform:uppercase;color:#5b6670;font-style:normal}
+@keyframes in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@keyframes draw{to{stroke-dashoffset:0}}
+@keyframes flash{0%{color:var(--gold)}100%{color:var(--ivory)}}
+</style>
+</head>
+<body>
+<header><div class="brand">wecare<i>.</i></div><div class="tag">Lousa · Clara, assistente virtual</div></header>
+<div id="wrap">
+ <aside><h3>Seu imóvel</h3><div id="notas"></div></aside>
+ <main>
+  <div id="titulo"></div><div id="fio"></div>
+  <div id="passos"></div>
+  <div id="destaque"></div>
+  <div id="hist"></div>
+ </main>
+</div>
+<input id="cmd" aria-label="comando da lousa" placeholder="lousa" autocomplete="off">
+<div id="resumo">
+ <header><div class="brand">wecare<i>.</i></div><div class="tag" style="color:#5b6670">Resumo da conversa</div></header>
+ <h1 id="rtitulo">O que conversamos</h1><div class="fio"></div>
+ <div id="rcols">
+  <section><h3>Seu imóvel</h3><ul id="rnotas"></ul></section>
+  <section><h3>O que vimos</h3><ul id="rtemas"></ul></section>
+  <section><h3>Próximos passos</h3><ul id="rprox"></ul></section>
+ </div>
+ <footer><span>Patrimônio em boas mãos.</span><small>wecarehosting.com.br</small></footer>
+</div>
+<script>
+// A Clara escreve na lousa digitando comandos no campo #cmd (screen_type + Enter).
+// Vários comandos de uma vez: separe com ";;".
+//   titulo: Como funciona            começa um novo quadro (o anterior vai pro histórico)
+//   passo: Proposta | Feita pro seu imóvel    desenha a próxima etapa, com seta
+//   destaque: frase de apoio         uma frase em destaque abaixo do diagrama
+//   nota: Quartos | 3                registra/atualiza uma informação do imóvel (coluna da esquerda)
+//   proximo: Equipe envia a proposta  item de próximo passo (vai pro resumo)
+//   resumo: título opcional          mostra o resumo final para o cliente
+//   lousa                            volta do resumo para a lousa
+//   limpar                           limpa o quadro atual
+const $=s=>document.querySelector(s),esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))
+const st={notas:new Map(),temas:[],prox:[],n:0}
+function seta(){const s=document.createElement('div');s.className='seta';s.innerHTML='<svg width="40" height="24"><path d="M2 12 H34 M26 4 L35 12 L26 20"/></svg>';return s}
+function titulo(t){if(!t)return;st.temas.push(t);st.n=0;$('#titulo').textContent=t;$('#passos').innerHTML='';$('#destaque').textContent='';$('#fio').classList.remove('on');requestAnimationFrame(()=>$('#fio').classList.add('on'));hist()}
+function passo(a,b){if(st.n>=4){$('#passos').innerHTML='';st.n=0}if(st.n)$('#passos').append(seta());st.n++;const d=document.createElement('div');d.className='p';d.innerHTML='<em>'+String(st.n).padStart(2,'0')+'</em><strong>'+esc(a)+'</strong>'+(b?'<small>'+esc(b)+'</small>':'');$('#passos').append(d)}
+function nota(k,v){if(!k)return;const id='n-'+k.toLowerCase().replace(/[^a-z0-9à-ú]+/g,'-');let d=document.getElementById(id);const upd=!!d;if(!d){d=document.createElement('div');d.id=id;$('#notas').append(d)}st.notas.set(k,v||'');d.className=upd?'upd':'';d.innerHTML='<b>'+esc(k)+'</b><span>'+esc(v||'—')+'</span>';while($('#notas').children.length>9)$('#notas').firstElementChild.remove()}
+function hist(){const h=st.temas.slice(0,-1);$('#hist').innerHTML=h.length?'Já vimos: <b>'+h.map(esc).join('</b> · <b>')+'</b>':''}
+function resumo(t){$('#rtitulo').textContent=t||'O que conversamos';$('#rnotas').innerHTML=[...st.notas].map(([k,v])=>'<li><b>'+esc(k)+'</b><span>'+esc(v)+'</span></li>').join('')||'<li>—</li>';$('#rtemas').innerHTML=st.temas.map(t=>'<li><span>'+esc(t)+'</span></li>').join('')||'<li>—</li>';$('#rprox').innerHTML=st.prox.map(t=>'<li><span>'+esc(t)+'</span></li>').join('')||'<li><span>A equipe WeCare envia a proposta</span></li>';$('#resumo').classList.add('on')}
+function run(line){
+ for(const raw of String(line).split(';;')){
+  const m=raw.trim().match(/^([a-zçãéáíóú]+)\s*:?\s*(.*)$/i);if(!m)continue
+  const cmd=m[1].toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,''),[a,b]=m[2].split('|').map(s=>s.trim())
+  if(cmd==='titulo')titulo(m[2].trim())
+  else if(cmd==='passo'||cmd==='etapa')passo(a,b)
+  else if(cmd==='destaque')$('#destaque').textContent=m[2].trim()
+  else if(cmd==='nota')nota(a,b)
+  else if(cmd==='proximo')st.prox.push(m[2].trim())
+  else if(cmd==='resumo')resumo(m[2].trim())
+  else if(cmd==='lousa')$('#resumo').classList.remove('on')
+  else if(cmd==='limpar'){$('#passos').innerHTML='';$('#destaque').textContent='';st.n=0}
+ }
+}
+$('#cmd').addEventListener('keydown',e=>{if(e.key==='Enter'){run(e.target.value);e.target.value=''}})
+// Também aceita comandos na URL: lousa.html#titulo: Como funciona;;passo: Seu imóvel
+if(location.hash.length>1)run(decodeURIComponent(location.hash.slice(1)))
+window.addEventListener('hashchange',()=>run(decodeURIComponent(location.hash.slice(1))))
+setTimeout(()=>$('#cmd').focus(),300)
+</script>
+</body>
+</html>
