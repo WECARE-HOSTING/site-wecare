@@ -3,8 +3,8 @@ import type { CalendarDay, GuestDetails, HeldReservation, Listing, Quote, StayRe
 import { addDays, nightsBetween, stayNights } from "./dates";
 import type { T } from "./i18n";
 
-// Sample data used only when Hostaway credentials are absent outside production
-// (see useMock in hostaway.ts). Photos are the site's own portfolio uploads.
+// Sample data used only when Guesty credentials are absent outside production
+// (see mockMode in guesty.ts). Photos are the site's own portfolio uploads.
 
 const img = (name: string, caption = "") => ({ url: `/uploads/${name}`, caption });
 
@@ -122,8 +122,8 @@ function isBooked(listingId: number, date: string): boolean {
   return (day >= start && day < start + 4) || (day >= (start + 11) % 28 && day < ((start + 11) % 28) + 2);
 }
 
-// Mirrors Hostaway: holds and confirmed reservations are separate records.
-const reservations = new Map<number, HeldReservation>();
+// Mirrors Guesty: holds and confirmed reservations are separate records.
+const reservations = new Map<string, HeldReservation>();
 
 export function calendar(listingId: number, startDate: string, endDate: string): CalendarDay[] {
   const listing = listings.find((l) => l.id === listingId);
@@ -163,12 +163,14 @@ export function quote(stay: StayRequest, currency: string, t: T): Quote {
 }
 
 let nextId = 700001;
+// Same shape as a Guesty reservation id (24 hex characters), so order ids parse exactly like real ones.
+const newId = () => String(nextId++).padStart(24, "0");
 
 export function createHold(q: Quote, guest: GuestDetails): HeldReservation {
   const hold: HeldReservation = {
-    id: nextId++,
+    id: newId(),
     listingId: q.listingId,
-    status: "awaitingPayment",
+    status: "reserved",
     total: q.total,
     currency: q.currency,
     checkin: q.checkin,
@@ -182,26 +184,21 @@ export function createHold(q: Quote, guest: GuestDetails): HeldReservation {
   return hold;
 }
 
-export function getReservation(id: number): HeldReservation | null {
+export function getReservation(id: string): HeldReservation | null {
   return reservations.get(id) ?? null;
 }
 
-export function findConfirmed(orderNsu: string): HeldReservation | null {
-  return [...reservations.values()].find((r) => r.status === "new" && r.hostNote.includes(`pedido ${orderNsu}`)) ?? null;
-}
-
-export function confirmHold(holdId: number, orderNsu: string): HeldReservation {
+export function confirmHold(holdId: string, orderNsu: string): HeldReservation {
   const hold = reservations.get(holdId)!;
-  const confirmed = { ...hold, id: nextId++, status: "new", hostNote: `pedido ${orderNsu}`, holdExpiresAt: null };
-  reservations.set(confirmed.id, confirmed);
-  reservations.delete(holdId);
+  const confirmed = { ...hold, status: "confirmed", confirmationCode: `MOCK${holdId.slice(-6)}`, hostNote: `pedido ${orderNsu}`, holdExpiresAt: null };
+  reservations.set(holdId, confirmed); // Guesty confirms in place: same reservation, new status
   return confirmed;
 }
 
-export function releaseHold(id: number): void {
+export function releaseHold(id: string): void {
   reservations.delete(id);
 }
 
 export function openHolds(): HeldReservation[] {
-  return [...reservations.values()].filter((h) => h.status === "awaitingPayment");
+  return [...reservations.values()].filter((h) => h.status === "reserved");
 }

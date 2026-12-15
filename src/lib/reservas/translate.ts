@@ -8,11 +8,10 @@ import { durable } from "./durable";
 import { CACHE_MODEL_TAG, aiModel } from "./model";
 
 /**
- * Machine translation of listing copy (Hostaway only holds it in Portuguese, plus English for the
- * description). A few US$ for the whole catalogue the first time and cents afterwards.
+ * Machine translation of listing copy (Guesty only holds it in Portuguese). A few US$ for the whole catalogue the first time and cents afterwards.
  *
  * One stored file per listing and language (see durable.ts), keyed by a hash of the source text:
- * reused across deploys, and redone only when someone edits the text in Hostaway.
+ * reused across deploys, and redone only when someone edits the text in Guesty.
  * Translating a 4 000-character section takes several seconds, so a guest never waits for it:
  * pages ask with a short deadline and show the Portuguese original meanwhile, while the work
  * finishes in the background (`after`). The maintenance job (/api/reservas/traducoes) fills them.
@@ -95,8 +94,8 @@ async function translateListing(listing: Listing, target: Target): Promise<Listi
   const captions = listing.images.map((i) => i.caption);
   const distinct = [...new Set(captions.filter(Boolean))];
   const [sections, rules, translatedDistinct] = await Promise.all([
-    // English descriptions come straight from Hostaway; only Spanish needs the sections translated.
-    target === "es" ? Promise.all(listing.sections.map((s) => callModel("description", "es", s.text))) : Promise.resolve(null),
+    // Guesty keeps a single language: unless the listing already carries an English description, both targets need the sections translated.
+    target === "es" || !listing.descriptionEn ? Promise.all(listing.sections.map((s) => callModel("description", "es", s.text))) : Promise.resolve(null),
     listing.houseRules.trim() ? callModel("rules", target, listing.houseRules) : Promise.resolve(null),
     distinct.length ? translateCaptionBatch(target, distinct) : Promise.resolve(null),
   ]);
@@ -105,7 +104,7 @@ async function translateListing(listing: Listing, target: Target): Promise<Listi
 }
 
 function listingKey(listing: Listing, target: Target): string {
-  const source = JSON.stringify({ sections: target === "es" ? listing.sections.map((s) => s.text) : null, rules: listing.houseRules, captions: listing.images.map((i) => i.caption) });
+  const source = JSON.stringify({ sections: target === "es" || !listing.descriptionEn ? listing.sections.map((s) => s.text) : null, rules: listing.houseRules, captions: listing.images.map((i) => i.caption) });
   return `${target}-${listing.id}-${createHash("sha256").update(`${CACHE_MODEL_TAG}\u0000${source}`).digest("hex").slice(0, 20)}`;
 }
 

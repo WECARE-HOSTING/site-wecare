@@ -3,7 +3,9 @@
 # quando algo quebra e quando se recupera. Instalado em /usr/local/bin/wecare-site-monitor.sh.
 #
 # Config em /etc/wecare-monitor.env (root, modo 600):
-#   ALERT_TELEGRAM_CHAT=<id da conversa que recebe os alertas>   # sem isso, só registra no log
+#   ALERT_TELEGRAM_CHAT=<id da conversa que recebe os alertas>              # sem isso, só registra no log
+#   ALERT_TELEGRAM_CHATS=<id1> <id2> <id3>                                  # opcional: lista extra separada por espaço;
+#                                                                           # soma-se ao ALERT_TELEGRAM_CHAT acima
 #
 # Regra: avisa depois de 3 falhas seguidas do mesmo item (~3 min, evita alarme falso), lembra a cada 1 h
 # enquanto continuar quebrado e avisa quando voltar. Limitação: se o VPS inteiro cair, ninguém roda este
@@ -28,10 +30,12 @@ log() { printf '%s %s\n' "$(date '+%F %T')" "$1" >> "$LOG"; }
 
 notify() {  # $1 = mensagem
   log "AVISO: $1"
-  [ -z "${ALERT_TELEGRAM_CHAT:-}" ] && return 0
-  local extra=""; [ "${DRY_RUN:-0}" = "1" ] && extra="--dry-run"
-  sudo -u jarvis -H bash -lc "export PATH=$OPENCLAW_BIN:\$PATH; openclaw message send --channel telegram --target \"\$0\" -m \"\$1\" $extra" \
-    "$ALERT_TELEGRAM_CHAT" "$1" >/dev/null 2>&1 || log "(falha ao enviar o aviso pelo OpenClaw)"
+  local extra="" chat
+  [ "${DRY_RUN:-0}" = "1" ] && extra="--dry-run"
+  for chat in ${ALERT_TELEGRAM_CHAT:-} ${ALERT_TELEGRAM_CHATS:-}; do
+    sudo -u jarvis -H bash -lc "export PATH=$OPENCLAW_BIN:\$PATH; openclaw message send --channel telegram --target \"\$0\" -m \"\$1\" $extra" \
+      "$chat" "$1" >/dev/null 2>&1 || log "(falha ao enviar o aviso pelo OpenClaw para $chat)"
+  done
 }
 
 # check <nome> <descrição> <comando...>  — o comando deve sair com 0 se estiver tudo bem; sua saída vira o detalhe do alerta.
@@ -66,8 +70,8 @@ cotacao_ok() {
   ci=$(date -d '+60 days' +%F); co=$(date -d '+63 days' +%F)
   code=$(curl -s -o /dev/null -m 40 -w '%{http_code}' -X POST -H 'content-type: application/json' \
     -d "{\"listingId\":415609,\"checkin\":\"$ci\",\"checkout\":\"$co\",\"guests\":2}" "$SITE/api/reservas/cotacao") || true
-  # 200 = cotou; 422 = datas indisponíveis (o Hostaway respondeu). Qualquer outra coisa = problema.
-  case "$code" in 200|422) return 0;; *) echo "cotação devolveu HTTP $code (Hostaway/checkout fora?)"; return 1;; esac
+  # 200 = cotou; 422 = datas indisponíveis (o Guesty respondeu). Qualquer outra coisa = problema.
+  case "$code" in 200|422) return 0;; *) echo "cotação devolveu HTTP $code (Guesty/checkout fora?)"; return 1;; esac
 }
 
 agendador_ok() {
@@ -121,7 +125,7 @@ if [ "$(cat "$STATE/site.fails" 2>/dev/null || echo 0)" -eq 0 ]; then
 fi
 # --- a cada 5 minutos
 if [ $((minute % 5)) -eq 0 ] || [ "${FORCE_ALL:-0}" = 1 ]; then
-  check cotacao    "a cotação de preços (Hostaway)"        cotacao_ok
+  check cotacao    "a cotação de preços (Guesty)"        cotacao_ok
   check agendador  "o agendador de rotinas"                agendador_ok
 fi
 # --- a cada 15 minutos

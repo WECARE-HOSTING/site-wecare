@@ -5,4 +5,4 @@
  * Flip to `true` to bring them back; the code and data fetching are intact.
  */
 export const SHOW_RATINGS = false; // stars + score on cards and listing pages, and the "Novo" badge
-export const SHOW_REVIEWS = false; // the "Avaliações" section (guest reviews imported through Hostaway)
+export const SHOW_REVIEWS = false; // the "Avaliações" section (guest reviews from Airbnb/Booking via Guesty)

@@ -1,5 +1,5 @@
 import type { NextRequest } from "next/server";
-import { getListing, getListings } from "@/lib/reservas/hostaway";
+import { getListing, getListings } from "@/lib/reservas/guesty";
 import { nearbyPlaces } from "@/lib/reservas/nearby";
 
 export const maxDuration = 300;
