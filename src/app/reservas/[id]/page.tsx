@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
 import { cache } from "react";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import { BedDouble, Bath, Clock, DoorOpen, ShieldCheck, Sparkles, Star, Users } from "lucide-react";
 import Gallery from "@/components/reservas/Gallery";
 import ReviewCard from "@/components/reservas/ReviewCard";
 import NearbySection from "@/components/reservas/NearbySection";
 import BookingPanel from "@/components/reservas/BookingPanel";
 import { getListing, getReviewsWithin } from "@/lib/reservas/guesty";
+import { legacyListingId } from "@/lib/reservas/legacy";
 import type { Listing } from "@/lib/reservas/types";
 import { isIsoDate } from "@/lib/reservas/dates";
 import { amenityLabel } from "@/lib/reservas/amenities";
@@ -22,6 +23,16 @@ const SITE_URL = "https://www.wecarehosting.com.br";
 
 type Params = Promise<{ id: string }>;
 type Search = Promise<{ checkin?: string; checkout?: string; hospedes?: string }>;
+
+/** An id from the previous booking system goes to the same property under its current id, dates and guests kept. */
+async function redirectLegacyId(params: Params, searchParams: Search): Promise<void> {
+  const { id } = await params;
+  const current = /^\d+$/.test(id) ? await legacyListingId(Number(id)).catch(() => null) : null;
+  if (current === null) return;
+  const query = new URLSearchParams();
+  for (const [key, value] of Object.entries(await searchParams)) if (typeof value === "string" && value) query.set(key, value);
+  permanentRedirect(`/reservas/${current}${query.size ? `?${query}` : ""}`);
+}
 
 // Memoized per request: generateMetadata and the page both ask for the same listing.
 const loadById = cache(async (id: string) => (/^\d+$/.test(id) ? getListing(Number(id)) : null));
@@ -49,7 +60,10 @@ const hour = (h: number | null) => (h === null ? null : `${String(h).padStart(2,
 
 export default async function ListingPage({ params, searchParams }: { params: Params; searchParams: Search }) {
   const [listing, t] = await Promise.all([load(params), getT()]);
-  if (!listing) notFound();
+  if (!listing) {
+    await redirectLegacyId(params, searchParams);
+    notFound();
+  }
   const text = textFor(listing, t.lang);
   const stars = publicStars(listing.rating);
   const [reviews, pois] = await Promise.all([SHOW_REVIEWS ? getReviewsWithin(listing.id, 2500) : { total: 0, items: [] }, nearbyPlacesWithin(listing, 1500)]);

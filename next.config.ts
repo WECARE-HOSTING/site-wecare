@@ -72,10 +72,11 @@ const legacyRedirects = [...exactLegacyRedirects, ...prefixLegacyRedirects].map(
   permanent: true,
 }));
 
-// The old Hostaway-hosted Booking Website lived at reserva.wecarehosting.com.br
+// The previous booking system's own Booking Website lived at reserva.wecarehosting.com.br
 // (listing pages at /listings/<id>?start=…&end=…&numberOfGuests=…). Once that
 // hostname points at this project, everything on it lands on our own /reservas,
-// carrying the dates over where it can. Listing ids are the same Hostaway ids.
+// carrying the dates over where it can. The ids in those URLs are the old system's: the listing
+// page sends each one on to the property's current id (src/lib/reservas/legacy.ts).
 const BOOKING_HOST = [{ type: "host" as const, value: "reserva.wecarehosting.com.br" }];
 const bookingSiteRedirects = [
   {
@@ -106,7 +107,7 @@ const nextConfig: NextConfig = {
   images: {
     // Listing photos never change under the same URL; keep optimized copies for 30 days instead of the 4 h default.
     minimumCacheTTL: 60 * 60 * 24 * 30,
-    // Listing photos for /reservas (Hostaway bucket + Airbnb CDN).
+    // Listing photos for /reservas (Guesty's asset host + Airbnb CDN).
     remotePatterns: LISTING_IMAGE_PATTERNS.map((p) => new URL(p)),
   },
   // Hot sites estáticos em public/casas: /casas e /casas/<slug> servem o index.html da pasta.
