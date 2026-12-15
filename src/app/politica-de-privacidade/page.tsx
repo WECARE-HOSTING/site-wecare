@@ -65,7 +65,7 @@ export default function PoliticaDePrivacidadePage() {
             </h1>
 
             <p style={{ fontFamily: "var(--font-sans)", fontSize: "0.8rem", color: "var(--text-muted)", margin: "0 0 48px" }}>
-              Atualizada em 03/11/2026 · WeCare Hosting
+              Atualizada em 15/12/2026 · WeCare Hosting
             </p>
 
             <div className="wc-prose">
@@ -131,7 +131,7 @@ export default function PoliticaDePrivacidadePage() {
                 Se você reserva uma estadia em <Link href="/reservas">/reservas</Link>, o formulário pede nome,
                 sobrenome, e-mail e telefone, além das datas e do número de hóspedes. Quando o pagamento online está
                 disponível, você informa o pagamento na página da InfinitePay. A WeCare não guarda o número do cartão. A
-                reserva fica registrada no sistema de reservas (Hostaway), com o que for necessário para confirmar a
+                reserva fica registrada no sistema de reservas (Guesty), com o que for necessário para confirmar a
                 estadia.
               </p>
 
@@ -192,7 +192,7 @@ export default function PoliticaDePrivacidadePage() {
                 </li>
                 <li>
                   <strong>Pagamento e reserva.</strong> Na reserva online, a InfinitePay recebe nome, e-mail e telefone
-                  para processar o pagamento, e o Hostaway recebe os dados da estadia para registrar a reserva.
+                  para processar o pagamento, e o Guesty recebe os dados da estadia para registrar a reserva.
                 </li>
               </ul>
               <p>
@@ -290,7 +290,7 @@ export default function PoliticaDePrivacidadePage() {
 
               <h2>Atualização desta política</h2>
               <p>
-                Esta política foi atualizada em 03/11/2026. Quando o texto mudar, a data no topo desta página muda
+                Esta política foi atualizada em 15/12/2026. Quando o texto mudar, a data no topo desta página muda
                 junto.
               </p>
 
