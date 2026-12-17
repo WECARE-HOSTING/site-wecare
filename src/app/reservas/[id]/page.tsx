@@ -24,14 +24,14 @@ const SITE_URL = "https://www.wecarehosting.com.br";
 type Params = Promise<{ id: string }>;
 type Search = Promise<{ checkin?: string; checkout?: string; hospedes?: string }>;
 
-/** An id from the previous booking system goes to the same property under its current id, dates and guests kept. */
+/** An id from the previous booking system goes to the same property under its current id (or to the search when it is gone), dates and guests kept. */
 async function redirectLegacyId(params: Params, searchParams: Search): Promise<void> {
   const { id } = await params;
   const current = /^\d+$/.test(id) ? await legacyListingId(Number(id)).catch(() => null) : null;
   if (current === null) return;
   const query = new URLSearchParams();
   for (const [key, value] of Object.entries(await searchParams)) if (typeof value === "string" && value) query.set(key, value);
-  permanentRedirect(`/reservas/${current}${query.size ? `?${query}` : ""}`);
+  permanentRedirect(`/reservas${current === "search" ? "" : `/${current}`}${query.size ? `?${query}` : ""}`);
 }
 
 // Memoized per request: generateMetadata and the page both ask for the same listing.
