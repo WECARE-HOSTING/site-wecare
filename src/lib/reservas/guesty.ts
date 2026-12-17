@@ -115,24 +115,48 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 // Open API limit: 15 req/s, 120/min, 5000/h — shared with everything else on the account (the Jarvis
 // agent included). Calls are spaced out here, and a 429 waits for Retry-After instead of hammering.
+// TODO if 429s show up in the logs: read X-RateLimit-Remaining-Minute and slow down before hitting it.
 const MIN_GAP_MS = 150;
 let nextSlot = 0;
 
-async function call<T>(method: string, pathAndQuery: string, body?: unknown): Promise<T> {
+// Transient failures (5xx, network) are retried with exponential backoff and jitter, as Guesty's docs
+// recommend: only for reads by default, because repeating a write such as creating a reservation can
+// duplicate it. `retryWrites` opts a write in, for gateway errors only (the request never reached Guesty).
+const MAX_RETRIES = 3;
+const backoff = (attempt: number) => Math.min(1000 * 2 ** attempt, 15_000) * (0.5 + Math.random() / 2);
+const GATEWAY = new Set([502, 503, 504]);
+
+async function call<T>(method: string, pathAndQuery: string, body?: unknown, opts: { retryWrites?: boolean } = {}): Promise<T> {
   let forcedAuth = false;
+  const isRead = method === "GET";
   for (let attempt = 0; ; attempt++) {
     const wait = Math.max(0, nextSlot - Date.now());
     nextSlot = Math.max(nextSlot, Date.now()) + MIN_GAP_MS;
     if (wait) await sleep(wait);
 
-    const res = await fetch(`${API}${pathAndQuery}`, {
-      method,
-      cache: "no-store",
-      headers: { Authorization: `Bearer ${await accessToken()}`, Accept: "application/json", ...(body === undefined ? {} : { "Content-Type": "application/json" }) },
-      body: body === undefined ? undefined : JSON.stringify(body),
-    });
-    if (res.status === 429 && attempt < 3) {
+    // Outside the retry: a token failure must not be repeated (5 tokens per day).
+    const token = await accessToken();
+    let res: Response;
+    try {
+      res = await fetch(`${API}${pathAndQuery}`, {
+        method,
+        cache: "no-store",
+        headers: { Authorization: `Bearer ${token}`, Accept: "application/json", ...(body === undefined ? {} : { "Content-Type": "application/json" }) },
+        body: body === undefined ? undefined : JSON.stringify(body),
+      });
+    } catch (err) {
+      if (isRead && attempt < MAX_RETRIES) {
+        await sleep(backoff(attempt));
+        continue;
+      }
+      throw err;
+    }
+    if (res.status === 429 && attempt < MAX_RETRIES) {
       await sleep(Math.min(Math.max(Number(res.headers.get("Retry-After")) || 1, 1), 15) * 1000);
+      continue;
+    }
+    if (attempt < MAX_RETRIES && ((isRead && res.status >= 500) || (opts.retryWrites && GATEWAY.has(res.status)))) {
+      await sleep(backoff(attempt));
       continue;
     }
     // An expired or revoked token: renew once (at most every 10 min, to protect the 5-per-day limit).
@@ -680,12 +704,19 @@ export async function confirmHold(hold: HeldReservation, orderNsu: string, payme
   const note = `Reserva do site WeCare — ${paymentNote} · pedido ${orderNsu}`;
   await sleep(2000);
   await call("PUT", `/v1/reservations-v3/${hold.id}/notes`, { notes: { other: note } }).catch((err) => console.error(`[reservas] reserva ${hold.id} confirmada, mas a nota do pedido não foi gravada`, err));
-  await call("POST", "/v1/payments/record", {
-    reservationId: hold.id,
-    amount: hold.total,
-    paymentMethod: { method: "OTHER" },
-    note: `InfinitePay · ${paymentNote} · pedido ${orderNsu}`.slice(0, 500),
-  }).catch((err) => console.error(`[reservas] ALERTA: reserva ${hold.id} confirmada, mas o pagamento (${hold.total}) não foi registrado no Guesty; registrar à mão`, err));
+  // Same pause before the payment: Guesty asks for a gap between changes to one reservation.
+  await sleep(2000);
+  await call(
+    "POST",
+    "/v1/payments/record",
+    {
+      reservationId: hold.id,
+      amount: hold.total,
+      paymentMethod: { method: "OTHER" },
+      note: `InfinitePay · ${paymentNote} · pedido ${orderNsu}`.slice(0, 500),
+    },
+    { retryWrites: true },
+  ).catch((err) => console.error(`[reservas] ALERTA: reserva ${hold.id} confirmada, mas o pagamento (${hold.total}) não foi registrado no Guesty; registrar à mão`, err));
   return { ...hold, status: "confirmed", hostNote: note, holdExpiresAt: null };
 }
 
