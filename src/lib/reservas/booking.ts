@@ -57,6 +57,14 @@ export async function quoteStay(stay: StayRequest, t: T): Promise<{ listing: Lis
   return { listing, quote };
 }
 
+/** A quote as the browser may see it: without the Guesty quote and rate plan ids, which stay on the server. */
+export function publicQuote(quote: Quote): Quote {
+  const copy = { ...quote };
+  delete copy.guestyQuoteId;
+  delete copy.ratePlanId;
+  return copy;
+}
+
 /** Search-time check against the cached index. Null when the dates fall outside it. */
 export function matchesIndex(t: T, listing: Listing, stay: StayRequest, index: AvailabilityIndex): { ok: boolean; nightlyAverage: number | null } {
   const entry = index.listings[listing.id];
