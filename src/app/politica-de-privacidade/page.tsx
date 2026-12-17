@@ -65,7 +65,7 @@ export default function PoliticaDePrivacidadePage() {
             </h1>
 
             <p style={{ fontFamily: "var(--font-sans)", fontSize: "0.8rem", color: "var(--text-muted)", margin: "0 0 48px" }}>
-              Atualizada em 15/12/2026 · WeCare Hosting
+              Atualizada em 17/12/2026 · WeCare Hosting
             </p>
 
             <div className="wc-prose">
@@ -290,7 +290,7 @@ export default function PoliticaDePrivacidadePage() {
 
               <h2>Atualização desta política</h2>
               <p>
-                Esta política foi atualizada em 15/12/2026. Quando o texto mudar, a data no topo desta página muda
+                Esta política foi atualizada em 17/12/2026. Quando o texto mudar, a data no topo desta página muda
                 junto.
               </p>
 
