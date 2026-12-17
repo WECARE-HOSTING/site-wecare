@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
 import { cache } from "react";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import { BedDouble, Bath, Clock, DoorOpen, ShieldCheck, Sparkles, Star, Users } from "lucide-react";
 import Gallery from "@/components/reservas/Gallery";
 import ReviewCard from "@/components/reservas/ReviewCard";
 import NearbySection from "@/components/reservas/NearbySection";
 import BookingPanel from "@/components/reservas/BookingPanel";
-import { getListing, getReviewsWithin } from "@/lib/reservas/hostaway";
+import { getListing, getReviewsWithin } from "@/lib/reservas/guesty";
+import { legacyListingId } from "@/lib/reservas/legacy";
 import type { Listing } from "@/lib/reservas/types";
 import { isIsoDate } from "@/lib/reservas/dates";
 import { amenityLabel } from "@/lib/reservas/amenities";
@@ -23,13 +24,23 @@ const SITE_URL = "https://www.wecarehosting.com.br";
 type Params = Promise<{ id: string }>;
 type Search = Promise<{ checkin?: string; checkout?: string; hospedes?: string }>;
 
+/** An id from the previous booking system goes to the same property under its current id (or to the search when it is gone), dates and guests kept. */
+async function redirectLegacyId(params: Params, searchParams: Search): Promise<void> {
+  const { id } = await params;
+  const current = /^\d+$/.test(id) ? await legacyListingId(Number(id)).catch(() => null) : null;
+  if (current === null) return;
+  const query = new URLSearchParams();
+  for (const [key, value] of Object.entries(await searchParams)) if (typeof value === "string" && value) query.set(key, value);
+  permanentRedirect(`/reservas${current === "search" ? "" : `/${current}`}${query.size ? `?${query}` : ""}`);
+}
+
 // Memoized per request: generateMetadata and the page both ask for the same listing.
 const loadById = cache(async (id: string) => (/^\d+$/.test(id) ? getListing(Number(id)) : null));
 async function load(params: Params) {
   return loadById((await params).id);
 }
 
-/** English visitors get Hostaway's English copy; Portuguese and Spanish get the Portuguese listing text. */
+/** English visitors get the English copy when there is one; Portuguese and Spanish get the Portuguese listing text. */
 const textFor = (listing: Listing, lang: string) => (lang === "en" ? { name: listing.nameEn || listing.name, description: listing.descriptionEn || listing.description } : { name: listing.name, description: listing.description });
 
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
@@ -49,7 +60,10 @@ const hour = (h: number | null) => (h === null ? null : `${String(h).padStart(2,
 
 export default async function ListingPage({ params, searchParams }: { params: Params; searchParams: Search }) {
   const [listing, t] = await Promise.all([load(params), getT()]);
-  if (!listing) notFound();
+  if (!listing) {
+    await redirectLegacyId(params, searchParams);
+    notFound();
+  }
   const text = textFor(listing, t.lang);
   const stars = publicStars(listing.rating);
   const [reviews, pois] = await Promise.all([SHOW_REVIEWS ? getReviewsWithin(listing.id, 2500) : { total: 0, items: [] }, nearbyPlacesWithin(listing, 1500)]);
@@ -68,8 +82,8 @@ export default async function ListingPage({ params, searchParams }: { params: Pa
   const images = captions ? listing.images.map((img, i) => ({ ...img, caption: captions[i] ?? img.caption })) : listing.images;
   const houseRules = rulesTranslated ?? listing.houseRules;
   const rulesInOriginal = target !== null && Boolean(listing.houseRules) && rulesTranslated === null;
-  // English: Hostaway's own full description. Portuguese/Spanish: the same description rebuilt
-  // from the section fields, each with a heading (Spanish translated by us when available).
+  // English with a source description: shown as is. Otherwise the description is rebuilt from the section
+  // fields, each with a heading (translated by us when the visitor is not reading Portuguese).
   const split = (s: string) => s.split(/\n{2,}/).map((p) => p.trim()).filter(Boolean);
   const blocks: { title?: string; paragraphs: string[] }[] =
     t.lang === "en" && listing.descriptionEn
@@ -79,7 +93,7 @@ export default async function ListingPage({ params, searchParams }: { params: Pa
   const moreBlocks = blocks.slice(2);
   // A single English block has no sections to fold, so fold by paragraphs instead.
   const foldByParagraph = blocks.length === 1;
-  const translated = t.lang === "pt" || (t.lang === "en" && Boolean(listing.descriptionEn)) || (t.lang === "es" && esSections !== null);
+  const translated = t.lang === "pt" || (t.lang === "en" && Boolean(listing.descriptionEn)) || (!(t.lang === "en" && listing.descriptionEn) && esSections !== null);
 
   return (
     <article className="rs-wrap rs-detail">

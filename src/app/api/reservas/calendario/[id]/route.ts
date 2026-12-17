@@ -1,6 +1,6 @@
 import type { NextRequest } from "next/server";
 import { getT } from "@/lib/reservas/lang";
-import { getCalendar, getListingSummary } from "@/lib/reservas/hostaway";
+import { getCalendar, getListingSummary } from "@/lib/reservas/guesty";
 import { addDays, isIsoDate, todayInBrazil } from "@/lib/reservas/dates";
 
 // Live availability for the date picker on a listing page. Capped at ~4 months

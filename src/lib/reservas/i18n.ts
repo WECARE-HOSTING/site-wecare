@@ -195,7 +195,7 @@ const pt = {
   paidTooLate: "Pagamento recebido depois do prazo de 30 minutos.",
   amountMismatch: "Valor pago diferente do total da reserva.",
 
-  // price lines (from Hostaway)
+  // price lines (from Guesty)
   extraGuestLine: "Hóspede adicional",
   fee: {
     cleaningFee: "Taxa de limpeza",

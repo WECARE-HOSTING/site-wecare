@@ -3,7 +3,11 @@
 # quando algo quebra e quando se recupera. Instalado em /usr/local/bin/wecare-site-monitor.sh.
 #
 # Config em /etc/wecare-monitor.env (root, modo 600):
-#   ALERT_TELEGRAM_CHAT=<id da conversa que recebe os alertas>   # sem isso, só registra no log
+#   ALERT_TELEGRAM_CHAT=<id da conversa que recebe os alertas>              # sem isso, só registra no log
+#   ALERT_TELEGRAM_CHATS=<id1> <id2> <id3>                                  # opcional: lista extra separada por espaço;
+#                                                                           # soma-se ao ALERT_TELEGRAM_CHAT acima
+#   MONITOR_LISTING_ID=<número WC de um imóvel publicado, ex.: 388>         # opcional: fixa o imóvel das checagens;
+#                                                                           # sem isso, usa o primeiro do sitemap
 #
 # Regra: avisa depois de 3 falhas seguidas do mesmo item (~3 min, evita alarme falso), lembra a cada 1 h
 # enquanto continuar quebrado e avisa quando voltar. Limitação: se o VPS inteiro cair, ninguém roda este
@@ -28,10 +32,12 @@ log() { printf '%s %s\n' "$(date '+%F %T')" "$1" >> "$LOG"; }
 
 notify() {  # $1 = mensagem
   log "AVISO: $1"
-  [ -z "${ALERT_TELEGRAM_CHAT:-}" ] && return 0
-  local extra=""; [ "${DRY_RUN:-0}" = "1" ] && extra="--dry-run"
-  sudo -u jarvis -H bash -lc "export PATH=$OPENCLAW_BIN:\$PATH; openclaw message send --channel telegram --target \"\$0\" -m \"\$1\" $extra" \
-    "$ALERT_TELEGRAM_CHAT" "$1" >/dev/null 2>&1 || log "(falha ao enviar o aviso pelo OpenClaw)"
+  local extra="" chat
+  [ "${DRY_RUN:-0}" = "1" ] && extra="--dry-run"
+  for chat in ${ALERT_TELEGRAM_CHAT:-} ${ALERT_TELEGRAM_CHATS:-}; do
+    sudo -u jarvis -H bash -lc "export PATH=$OPENCLAW_BIN:\$PATH; openclaw message send --channel telegram --target \"\$0\" -m \"\$1\" $extra" \
+      "$chat" "$1" >/dev/null 2>&1 || log "(falha ao enviar o aviso pelo OpenClaw para $chat)"
+  done
 }
 
 # check <nome> <descrição> <comando...>  — o comando deve sair com 0 se estiver tudo bem; sua saída vira o detalhe do alerta.
@@ -61,13 +67,34 @@ http_is() {  # url código-esperado [timeout]
   [ "$code" = "$2" ] || { echo "HTTP $code em $1"; return 1; }
 }
 
+# O imóvel usado nas checagens. Nenhum id fica fixo no script (o imóvel pode sair do ar, e o id mudou
+# quando o sistema de reservas mudou): vem do sitemap do próprio site e fica guardado por 1 h.
+listing_id() {
+  if [ -n "${MONITOR_LISTING_ID:-}" ]; then echo "$MONITOR_LISTING_ID"; return 0; fi
+  local f="$STATE/listing.id" id
+  if [ -s "$f" ] && [ -n "$(find "$f" -mmin -60 2>/dev/null)" ]; then cat "$f"; return 0; fi
+  id=$(curl -s -m 15 "$SITE/sitemap.xml" | grep -o '/reservas/[0-9][0-9]*' | head -n 1 | cut -d/ -f3) || true
+  if [ -n "$id" ]; then echo "$id" > "$f"; echo "$id"; return 0; fi
+  [ -s "$f" ] && cat "$f"   # sitemap fora do ar: segue com o último imóvel conhecido
+}
+
+imovel_ok() {
+  local id; id=$(listing_id) || true
+  [ -n "$id" ] || { echo "o sitemap não lista nenhum imóvel ($SITE/sitemap.xml)"; return 1; }
+  http_is "$SITE/reservas/$id" 200 15 && return 0
+  rm -f "$STATE/listing.id"   # o imóvel pode ter saído do ar: a próxima rodada escolhe outro
+  return 1
+}
+
 cotacao_ok() {
-  local ci co code
+  local ci co code id
+  id=$(listing_id) || true
+  [ -n "$id" ] || { echo "o sitemap não lista nenhum imóvel para cotar"; return 1; }
   ci=$(date -d '+60 days' +%F); co=$(date -d '+63 days' +%F)
   code=$(curl -s -o /dev/null -m 40 -w '%{http_code}' -X POST -H 'content-type: application/json' \
-    -d "{\"listingId\":415609,\"checkin\":\"$ci\",\"checkout\":\"$co\",\"guests\":2}" "$SITE/api/reservas/cotacao") || true
-  # 200 = cotou; 422 = datas indisponíveis (o Hostaway respondeu). Qualquer outra coisa = problema.
-  case "$code" in 200|422) return 0;; *) echo "cotação devolveu HTTP $code (Hostaway/checkout fora?)"; return 1;; esac
+    -d "{\"listingId\":$id,\"checkin\":\"$ci\",\"checkout\":\"$co\",\"guests\":2}" "$SITE/api/reservas/cotacao") || true
+  # 200 = cotou; 422 = datas indisponíveis (o Guesty respondeu). Qualquer outra coisa = problema.
+  case "$code" in 200|422) return 0;; *) echo "cotação devolveu HTTP $code (Guesty/checkout fora?)"; return 1;; esac
 }
 
 agendador_ok() {
@@ -117,11 +144,11 @@ check site       "o site (www.wecarehosting.com.br)"      http_is "$SITE/robots.
 # Se o site inteiro está fora, um aviso basta: as páginas só são verificadas quando o site responde.
 if [ "$(cat "$STATE/site.fails" 2>/dev/null || echo 0)" -eq 0 ]; then
   check reservas "a página /reservas"                      http_is "$SITE/reservas" 200 15
-  check imovel   "a página de um imóvel"                   http_is "$SITE/reservas/415609" 200 15
+  check imovel   "a página de um imóvel"                   imovel_ok
 fi
 # --- a cada 5 minutos
 if [ $((minute % 5)) -eq 0 ] || [ "${FORCE_ALL:-0}" = 1 ]; then
-  check cotacao    "a cotação de preços (Hostaway)"        cotacao_ok
+  check cotacao    "a cotação de preços (Guesty)"        cotacao_ok
   check agendador  "o agendador de rotinas"                agendador_ok
 fi
 # --- a cada 15 minutos

@@ -5,7 +5,7 @@ import { BadgeCheck, Headset, Sparkles } from "lucide-react";
 import SearchBar, { type Destination } from "@/components/reservas/SearchBar";
 import ListingCard, { type ListingCardData } from "@/components/reservas/ListingCard";
 import ResultsView from "@/components/reservas/ResultsView";
-import { getAvailabilityIndex, getListings } from "@/lib/reservas/hostaway";
+import { getAvailabilityIndex, getListings } from "@/lib/reservas/guesty";
 import { matchesIndex } from "@/lib/reservas/booking";
 import { isIsoDate, nightsBetween, todayInBrazil } from "@/lib/reservas/dates";
 import { getT } from "@/lib/reservas/lang";
@@ -14,7 +14,7 @@ import { SHOW_RATINGS } from "@/lib/reservas/features";
 import { FILTER_AMENITIES, amenityLabel } from "@/lib/reservas/amenities";
 import type { Listing } from "@/lib/reservas/types";
 
-// A cold cache (first request after the Hostaway data expires) can take a while.
+// A cold cache (first request after the Guesty data expires) can take a while.
 export const maxDuration = 300;
 
 export const metadata: Metadata = {

@@ -1,4 +1,4 @@
-/** Parts of the Hostaway description, in the order a guest reads them. Titles come from the UI language. */
+/** Parts of the listing description, in the order a guest reads them. Titles come from the UI language. */
 export type SectionKey = "summary" | "space" | "access" | "interaction" | "neighborhood" | "transit" | "notes";
 export type DescriptionSection = { key: SectionKey; text: string };
 
@@ -13,7 +13,7 @@ export type Listing = {
   /** Full Portuguese description (all sections joined); used for meta tags. */
   description: string;
   sections: DescriptionSection[];
-  /** Hostaway keeps its own `name`/`description` in English; used when the guest browses in English. */
+  /** English copy for English visitors; empty when the source has none (the site translates it, see translate.ts). */
   nameEn: string;
   descriptionEn: string;
   houseRules: string;
@@ -37,9 +37,9 @@ export type Listing = {
 
 /** A published guest review, reduced to what the listing page shows. Never includes private feedback. */
 export type Review = {
-  /** First name only (LGPD); empty when Hostaway has none. */
+  /** First name only (LGPD); empty when the source has none. */
   name: string;
-  /** 0–10 as Hostaway stores it; stars = rating / 2. */
+  /** 0–10 (Airbnb's 1–5 is doubled); stars = rating / 2. */
   rating: number;
   text: string;
   /** YYYY-MM-DD */
@@ -70,6 +70,9 @@ export type Quote = {
   currency: string;
   lines: QuoteLine[];
   total: number;
+  /** Guesty quote and rate plan this price came from; the hold is created from them. Server-side only. */
+  guestyQuoteId?: string;
+  ratePlanId?: string;
 };
 
 export type StayRequest = {
@@ -87,7 +90,10 @@ export type GuestDetails = {
 };
 
 export type HeldReservation = {
-  id: number;
+  /** Guesty reservation id (24 hex characters). */
+  id: string;
+  /** The short code guests and the team quote (e.g. HA73367691); empty for a fresh hold. */
+  confirmationCode?: string;
   listingId: number;
   status: string;
   total: number;

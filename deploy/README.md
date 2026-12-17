@@ -49,11 +49,15 @@ pulado e o seguinte, 5 min depois, publica).
 | Dados da IA (traduções, pontos de interesse) | Vercel Blob (`reservas/…`), token em `BLOB_READ_WRITE_TOKEN` |
 
 ## Monitor e alertas
-Verifica, a cada minuto, o site, `/reservas` e uma página de imóvel; a cada 5 min a cotação (Hostaway) e se o agendador
+Verifica, a cada minuto, o site, `/reservas` e uma página de imóvel; a cada 5 min a cotação (Guesty) e se o agendador
 está rodando (a manutenção libera as reservas não pagas); a cada 15 min os serviços, disco, memória e se o último
 deploy falhou; todo dia às 08:00 a validade do certificado. Avisa por **Telegram** (via OpenClaw) depois de 3 falhas
 seguidas do mesmo item, lembra a cada 1 h enquanto estiver quebrado e avisa quando voltar.
 Para receber os avisos: `ALERT_TELEGRAM_CHAT=<id da conversa>` em `/etc/wecare-monitor.env` (sem isso só registra no log).
+Para avisar mais conversas, `ALERT_TELEGRAM_CHATS=<id1> <id2>` (separados por espaço; somam-se à primeira).
+O imóvel das checagens vem do sitemap do site (o primeiro `/reservas/<número>`, guardado por 1 h); para fixar um,
+`MONITOR_LISTING_ID=<número WC>` no mesmo arquivo. Depois de alterar o `deploy/monitor.sh`, reinstale a cópia do servidor:
+`sudo install -m 755 deploy/monitor.sh /usr/local/bin/wecare-site-monitor.sh`.
 **Limitação:** se o VPS inteiro cair, ninguém roda o monitor — para isso é preciso um aviso externo (healthchecks.io, UptimeRobot).
 Testar sem enviar nada: `DRY_RUN=1 FORCE_ALL=1 /usr/local/bin/wecare-site-monitor.sh`.
 

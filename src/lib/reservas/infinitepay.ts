@@ -20,7 +20,7 @@ function handle(): string {
  * InfinitePay does not sign its webhooks, so we sign the URL we hand it: the callback for an
  * order carries an HMAC of that order's id. Anyone can still POST to the endpoint, but only
  * InfinitePay (which got the URL from us) knows the signature for a real order, so forged
- * calls are rejected before they cost a Hostaway or InfinitePay request.
+ * calls are rejected before they cost a Guesty or InfinitePay request.
  * The key is derived from CRON_SECRET, which the project already requires.
  */
 function webhookKey(): string | null {
@@ -44,18 +44,18 @@ export function verifyWebhookSignature(orderNsu: string, signature: string | nul
 
 export const toCents = (value: number) => Math.round(value * 100);
 
-export type OrderRef = { listingId: number; checkin: string; holdId: number };
+export type OrderRef = { listingId: number; checkin: string; holdId: string };
 
 /**
- * Our order id carries everything needed to find the order again in Hostaway
+ * Our order id carries everything needed to find the order again in Guesty
  * without a database: listing, arrival date and the hold's reservation id.
  * (The hold itself is deleted once paid, so its id alone is not enough.)
  */
 export const orderNsuFor = (r: OrderRef) => `WC-${r.listingId}-${r.checkin.replaceAll("-", "")}-${r.holdId}`;
 
 export function parseOrderNsu(orderNsu: string | null | undefined): OrderRef | null {
-  const m = /^WC-(\d+)-(\d{4})(\d{2})(\d{2})-(\d+)$/.exec(orderNsu ?? "");
-  return m ? { listingId: Number(m[1]), checkin: `${m[2]}-${m[3]}-${m[4]}`, holdId: Number(m[5]) } : null;
+  const m = /^WC-(\d+)-(\d{4})(\d{2})(\d{2})-([0-9a-f]{24})$/.exec(orderNsu ?? "");
+  return m ? { listingId: Number(m[1]), checkin: `${m[2]}-${m[3]}-${m[4]}`, holdId: m[5] } : null;
 }
 
 export async function createCheckoutLink(params: {
@@ -78,7 +78,7 @@ export async function createCheckoutLink(params: {
       order_nsu: orderNsuFor(order),
       redirect_url: `${siteUrl}/reservas/confirmacao`,
       webhook_url: `${siteUrl}/api/infinitepay/webhook?sig=${webhookSignature(orderNsuFor(order))}`,
-      // One line with the total Hostaway calculated; the breakdown already
+      // One line with the total Guesty calculated; the breakdown already
       // appeared on our checkout page.
       items: [{ quantity: 1, price: toCents(quote.total), description: `${listing.name} · ${stay} · ${quote.guests} hósp.`.slice(0, 250) }],
       customer: { name: `${guest.firstName} ${guest.lastName}`, email: guest.email, phone_number: guest.phone },
