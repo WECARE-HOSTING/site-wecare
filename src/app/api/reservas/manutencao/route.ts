@@ -1,5 +1,5 @@
 import type { NextRequest } from "next/server";
-import { getAvailabilityIndex, getListings, getReviews } from "@/lib/reservas/hostaway";
+import { getAvailabilityIndex, getListings, warmReviews } from "@/lib/reservas/guesty";
 import { SHOW_REVIEWS } from "@/lib/reservas/features";
 import { expireHolds } from "@/lib/reservas/payments";
 
@@ -18,6 +18,6 @@ export async function GET(request: NextRequest) {
   const holds = await expireHolds();
   const listings = await getListings();
   const index = await getAvailabilityIndex();
-  if (SHOW_REVIEWS) await getReviews(0); // warms the reviews cache (one pass over all of Hostaway's reviews)
+  if (SHOW_REVIEWS) await warmReviews(); // warms the reviews cache, one listing at a time
   return Response.json({ holds, listings: listings.length, indexBuiltAt: index.builtAt });
 }

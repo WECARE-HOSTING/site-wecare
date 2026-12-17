@@ -70,7 +70,7 @@ main() {
   fi
 
   # O servidor é compartilhado com outros sistemas: o build roda com prioridade baixa e memória limitada.
-  # WECARE_PRODUCTION=1: se faltar credencial do Hostaway durante o build, falha em vez de usar dados de exemplo.
+  # WECARE_PRODUCTION=1: se faltar credencial do Guesty durante o build, falha em vez de usar dados de exemplo.
   log "Build..."
   if ! SITE_ENV_LABEL="${SITE_ENV_LABEL:-}" WECARE_PRODUCTION=1 NODE_OPTIONS="--max-old-space-size=1536" NEXT_TELEMETRY_DISABLED=1 nice -n 10 npm run build >> "$LOG_FILE" 2>&1; then
     log "ERRO: npm run build falhou. A versão anterior continua no ar."

@@ -1,7 +1,7 @@
 import { getT } from "@/lib/reservas/lang";
 import type { T } from "@/lib/reservas/i18n";
-import { parseStay, quoteStay, StayError } from "@/lib/reservas/booking";
-import { HoldConflictError, createHold, releaseHold } from "@/lib/reservas/hostaway";
+import { parseStay, publicQuote, quoteStay, StayError } from "@/lib/reservas/booking";
+import { HoldConflictError, createHold, releaseHold } from "@/lib/reservas/guesty";
 import { createCheckoutLink, infinitePayConfigured } from "@/lib/reservas/infinitepay";
 import { siteUrl } from "@/lib/reservas/site-url";
 import type { GuestDetails } from "@/lib/reservas/types";
@@ -23,7 +23,7 @@ function parseGuest(input: Record<string, unknown>, t: T): GuestDetails {
 }
 
 /**
- * Re-validates dates and price on the server, blocks the dates in Hostaway
+ * Re-validates dates and price on the server, blocks the dates in Guesty
  * (unpaid hold, checked for conflicts), and returns the InfinitePay URL. If the
  * payment link can't be created the hold is released immediately.
  */
@@ -46,7 +46,7 @@ export async function POST(request: Request) {
 
     const { listing, quote } = await quoteStay(stay, t);
     if (typeof body.expectedTotal === "number" && Math.abs(body.expectedTotal - quote.total) > 0.5) {
-      return Response.json({ error: t.errPriceChanged, quote }, { status: 409 });
+      return Response.json({ error: t.errPriceChanged, quote: publicQuote(quote) }, { status: 409 });
     }
 
     const hold = await createHold(quote, guest).catch((err) => {
@@ -59,7 +59,7 @@ export async function POST(request: Request) {
       return Response.json({ url, reservationId: hold.id });
     } catch (err) {
       console.error(`[reservas] payment link failed, releasing hold ${hold.id}`, err);
-      await releaseHold(hold.id, quote).catch((e) => console.error(`[reservas] ALERTA: não foi possível liberar a reserva ${hold.id}`, e));
+      await releaseHold(hold.id).catch((e) => console.error(`[reservas] ALERTA: não foi possível liberar a reserva ${hold.id}`, e));
       return Response.json({ error: t.errPaymentLink }, { status: 502 });
     }
   } catch (err) {

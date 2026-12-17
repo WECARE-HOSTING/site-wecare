@@ -1,5 +1,5 @@
 import type { NextRequest } from "next/server";
-import { getListing, getListings } from "@/lib/reservas/hostaway";
+import { getListing, getListings } from "@/lib/reservas/guesty";
 import { listingTranslation } from "@/lib/reservas/translate";
 
 // Translating the whole catalogue the first time takes a few minutes; later runs only redo what changed.
@@ -32,7 +32,7 @@ export async function GET(request: NextRequest) {
     if (Date.now() > started + START_BUDGET_MS) break;
     // Don't queue the whole catalogue at once: wait while the model is still busy with earlier listings.
     while (pending > 24 && Date.now() < deadline) await sleep(1000);
-    // One listing fetch at a time, spaced out: the Hostaway rate limit is shared with other WeCare systems.
+    // One listing fetch at a time, spaced out: the Guesty rate limit is shared with other WeCare systems.
     const listing = await getListing(summary.id).catch(() => null);
     if (!listing) continue;
     visited++;
