@@ -11,10 +11,16 @@ import { getListings } from "./guesty";
  * showed for it. A redirect only happens when exactly one published listing has that title and no
  * other old id shares it; anything ambiguous stays a 404 rather than risk sending a guest to the
  * wrong property. Add the pair to LEGACY_CODES to settle those by hand.
+ *
+ * An old id whose property is no longer published goes to the search page instead of a 404.
  */
 
 /** Old id → WC number, set by hand. Wins over the title match. */
-const LEGACY_CODES: Record<number, number> = {};
+const LEGACY_CODES: Record<number, number> = {
+  // The two "Oscar Freire: Heated Pool, Gym, Sauna" studios share a title; told apart by their descriptions (17/12/2026).
+  351452: 508,
+  352415: 541,
+};
 
 /** Old id → title on the site on 2026-12-15, the day before the switch (all 68 listings in the sitemap). */
 const LEGACY_TITLES: Record<number, string> = {
@@ -99,15 +105,18 @@ const normalize = (title: string) =>
 const TITLE_COUNT = new Map<string, number>();
 for (const title of Object.values(LEGACY_TITLES)) TITLE_COUNT.set(normalize(title), (TITLE_COUNT.get(normalize(title)) ?? 0) + 1);
 
-/** The current id of a listing known by an old id; null when there is none or the match is not certain. */
-export async function legacyListingId(oldId: number): Promise<number | null> {
+/**
+ * Where an old id goes: the current id of the same listing, "search" when the old listing is known but
+ * no longer published (or cannot be matched for certain), null when the id was never an old listing id.
+ */
+export async function legacyListingId(oldId: number): Promise<number | "search" | null> {
   const title = LEGACY_TITLES[oldId];
   const byHand = LEGACY_CODES[oldId];
   if (byHand === undefined && title === undefined) return null; // not an old id: no need to load the listings
   const listings = await getListings();
-  if (byHand !== undefined) return listings.some((l) => l.id === byHand) ? byHand : null;
+  if (byHand !== undefined) return listings.some((l) => l.id === byHand) ? byHand : "search";
   const wanted = normalize(title);
-  if (!wanted || TITLE_COUNT.get(wanted) !== 1) return null;
+  if (!wanted || TITLE_COUNT.get(wanted) !== 1) return "search";
   const matches = listings.filter((l) => normalize(l.name) === wanted);
-  return matches.length === 1 ? matches[0].id : null;
+  return matches.length === 1 ? matches[0].id : "search";
 }
