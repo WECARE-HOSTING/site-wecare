@@ -1,5 +1,5 @@
 import { getT } from "@/lib/reservas/lang";
-import { parseStay, quoteStay, StayError } from "@/lib/reservas/booking";
+import { parseStay, publicQuote, quoteStay, StayError } from "@/lib/reservas/booking";
 
 export async function POST(request: Request) {
   const t = await getT();
@@ -8,7 +8,7 @@ export async function POST(request: Request) {
   try {
     const stay = parseStay(body, t);
     const { quote } = await quoteStay(stay, t);
-    return Response.json({ quote });
+    return Response.json({ quote: publicQuote(quote) });
   } catch (err) {
     if (err instanceof StayError) return Response.json({ error: err.message }, { status: 422 });
     console.error("[reservas] cotacao failed", err);

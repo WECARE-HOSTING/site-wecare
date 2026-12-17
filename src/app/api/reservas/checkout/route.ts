@@ -1,6 +1,6 @@
 import { getT } from "@/lib/reservas/lang";
 import type { T } from "@/lib/reservas/i18n";
-import { parseStay, quoteStay, StayError } from "@/lib/reservas/booking";
+import { parseStay, publicQuote, quoteStay, StayError } from "@/lib/reservas/booking";
 import { HoldConflictError, createHold, releaseHold } from "@/lib/reservas/guesty";
 import { createCheckoutLink, infinitePayConfigured } from "@/lib/reservas/infinitepay";
 import { siteUrl } from "@/lib/reservas/site-url";
@@ -46,7 +46,7 @@ export async function POST(request: Request) {
 
     const { listing, quote } = await quoteStay(stay, t);
     if (typeof body.expectedTotal === "number" && Math.abs(body.expectedTotal - quote.total) > 0.5) {
-      return Response.json({ error: t.errPriceChanged, quote }, { status: 409 });
+      return Response.json({ error: t.errPriceChanged, quote: publicQuote(quote) }, { status: 409 });
     }
 
     const hold = await createHold(quote, guest).catch((err) => {
